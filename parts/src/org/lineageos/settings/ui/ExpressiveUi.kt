@@ -90,7 +90,7 @@ import kotlin.math.roundToInt
 // ---------------------------------------------------------------------------
 // Shared Material 3 Expressive building blocks for the Parts screens.
 //
-// Trimmed from Evolver's ExpressiveUi.kt (packages_apps_Evolver, 60a30f0) and
+// Trimmed from AeonLab's ExpressiveUi.kt (packages_apps_AeonLab, 60a30f0) and
 // kept close to it so the two stay uniform: SettingsLib SPA tokens, 16dp
 // screen inset, 20dp grouped-card corners with 2dp gaps between rows,
 // surfaceBright row containers and full-pill buttons.
