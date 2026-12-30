@@ -6,6 +6,7 @@
 
 import os
 import tempfile
+from hashlib import sha256
 from pathlib import Path
 
 from extract_utils.fixups_blob import (
@@ -132,6 +133,45 @@ def rename_wfd_transaction_symbols(ctx, file, file_path, *args, **kwargs):
         os.unlink(name_map.name)
 
 
+# ARM64 mod_table_close offsets and SHA-256 before and after the fix.
+FASTRPC_CLOSE = {
+    'libadsprpc.so': (
+        0x30604,
+        'fc75bcacf4cb2bf89be6dd5ca353f14278786bc025462842cd4d2b6931ff3570',
+        '0c19fc204f40590a2762417f867502c7847a43027212ef836a237e4e8c906cbf',
+    ),
+    'libsdsprpc.so': (
+        0x3061C,
+        '4cc80d0f14aebbe7cd4d639f216f15870e2421440de5f3aba960a9a2de97feec',
+        'd01a65a4fd76b982f8f0c6c97d01b72fbe6367cf745aedaedf754b67821a833b',
+    ),
+}
+
+
+def fix_fastrpc_close(ctx, file, file_path, *args, **kwargs):
+    offset, original, fixed = FASTRPC_CLOSE[os.path.basename(file.dst)]
+    target = Path(file_path)
+    data = bytearray(target.read_bytes())
+    digest = sha256(data).hexdigest()
+    if digest == fixed:
+        return
+    if digest != original:
+        raise ValueError(f'Unexpected FastRPC version for {file.dst}')
+
+    # The stock close reports 512 even after dropping a valid reference.
+    # Reuse the flags from subs (overflow already checked) to branch to
+    # removal on the last reference. Otherwise mark a shared close in x20,
+    # whose high half is zero on lookup failure (mov w20, w2).
+    data[offset:offset + 12] = bytes.fromhex('288b00b9 6d090054 14008092')
+    # After unlocking, branch to success for a shared close. Keep 512 for
+    # missing handles and leave the separate dlclose error path intact.
+    data[offset + 0x5C:offset + 0x68] = bytes.fromhex('5406f8b7 00408052 17000014')
+    data[offset + 0x124:offset + 0x128] = bytes.fromhex('e0031f2a')  # mov w0, wzr
+    if sha256(data).hexdigest() != fixed:
+        raise ValueError(f'Invalid FastRPC fixup for {file.dst}')
+    target.write_bytes(data)
+
+
 blob_fixups: blob_fixups_user_type = {
     'system/framework/WfdCommon.jar': blob_fixup()
         .apktool_patch('blob-patches/WfdCommon.patch'),
@@ -170,6 +210,8 @@ blob_fixups: blob_fixups_user_type = {
     'vendor/etc/wfdconfig.xml': blob_fixup()
         .regex_replace('<AudioStreamInSuspend>0</AudioStreamInSuspend>', '<AudioStreamInSuspend>1</AudioStreamInSuspend>')
         .regex_replace('<HID>0</HID>', '<HID>1</HID>'),
+    ('vendor/lib64/libadsprpc.so', 'vendor/lib64/libsdsprpc.so'): blob_fixup()
+        .call(fix_fastrpc_close, need_tmp_dir=False),
     'vendor/lib64/mediadrm/libwvdrmengine.so': blob_fixup()
         .add_needed('libcrypto_shim.so'),
     'vendor/lib64/libdpps.so': blob_fixup()
