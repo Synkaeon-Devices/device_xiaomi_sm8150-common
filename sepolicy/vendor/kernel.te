@@ -1,2 +1,6 @@
 # Recent kernels check firmware_load on the file for every direct load
-allow kernel { vendor_configs_file vendor_firmware_file }:system firmware_load;
+allow kernel { firmware_file vendor_configs_file vendor_firmware_file }:system firmware_load;
+
+# The firmware of the modem and the DSPs
+allow kernel firmware_file:dir search;
+allow kernel firmware_file:file r_file_perms;
