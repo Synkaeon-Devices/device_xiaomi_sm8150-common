@@ -16,6 +16,7 @@ genfscon sysfs /devices/platform/soc/soc:fingerprint_fpc/wakeup_enable          
 genfscon sysfs /devices/platform/soc/soc:fingerprint_goodix                                         u:object_r:vendor_sysfs_fingerprint:s0
 
 # FOD
+genfscon sysfs /devices/platform/soc/soc:qcom,dsi-display-primary/fod_ui                            u:object_r:vendor_sysfs_graphics:s0
 genfscon sysfs /devices/virtual/touch/tp_dev/fod_status                                             u:object_r:vendor_sysfs_graphics:s0
 
 # Haptic

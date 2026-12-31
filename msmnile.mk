@@ -194,15 +194,22 @@ PRODUCT_PACKAGES += \
 
 # Fingerprint
 ifneq ($(TARGET_IS_TABLET),true)
+# A device with its own service sets TARGET_PROVIDES_FINGERPRINT_HAL
+ifneq ($(TARGET_PROVIDES_FINGERPRINT_HAL),true)
 PRODUCT_PACKAGES += \
     android.hardware.biometrics.fingerprint-service.xiaomi
+endif
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.fingerprint.xml
 
 ifeq ($(TARGET_HAS_UDFPS),true)
+ifneq ($(TARGET_PROVIDES_FINGERPRINT_HAL),true)
 PRODUCT_PACKAGES += \
-    libudfpshandler \
+    libudfpshandler
+endif
+
+PRODUCT_PACKAGES += \
     sensors.udfps \
     sensors.single_tap \
     sensors.double_tap
