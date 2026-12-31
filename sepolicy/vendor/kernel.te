@@ -1,0 +1,2 @@
+# Recent kernels check firmware_load on the file for every direct load
+allow kernel { vendor_configs_file vendor_firmware_file }:system firmware_load;
