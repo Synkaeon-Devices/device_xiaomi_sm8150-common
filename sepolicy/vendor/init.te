@@ -1,3 +1,6 @@
 allow init same_process_hal_file:file execute;
 
 set_prop(init, vendor_fingerprint_prop)
+
+# init hands the notification LEDs to the light HAL
+allow init sysfs_leds_rgb:file setattr;
